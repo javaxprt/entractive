@@ -216,4 +216,24 @@ class ResourceServerAcceptanceTest {
         mvc.perform(get("/actuator/health"))
            .andExpect(status().isOk());
     }
+
+    @Test
+    @DisplayName("/api/me echoes principal, roles, scopes and the mapped authorities")
+    void meReturnsPrincipalRolesAndScopes() throws Exception {
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + TestTokens.valid(List.of("Resource.Admin"))))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath("$.principal").value("test-subject-oid"))
+           .andExpect(jsonPath("$.roles[0]").value("Resource.Admin"))
+           .andExpect(jsonPath("$.scopes[0]").value("Api.Access"))
+           .andExpect(jsonPath("$.authorities[0]").value("ROLE_Resource.Admin"))
+           .andExpect(jsonPath("$.authorities[1]").value("SCOPE_Api.Access"))
+           .andExpect(jsonPath("$.audience[0]").value(TestTokens.AUDIENCE));
+    }
+
+    @Test
+    @DisplayName("/api/me without a token returns 401")
+    void meWithoutTokenReturns401() throws Exception {
+        mvc.perform(get("/api/me"))
+           .andExpect(status().isUnauthorized());
+    }
 }

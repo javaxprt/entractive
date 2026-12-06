@@ -1,5 +1,5 @@
 import { InteractionRequiredAuthError } from '@azure/msal-browser'
-import { apiBaseUrl, loginRequest } from './authConfig'
+import { apiBaseUrl, loginRequest, graphRequest, graphMeUrl } from './authConfig'
 
 /**
  * FR-3 / FR-4: acquire a token silently from the MSAL cache and attach it as a
@@ -7,18 +7,24 @@ import { apiBaseUrl, loginRequest } from './authConfig'
  * back to a redirect — that is what makes a reload within the token lifetime
  * silent.
  */
-export async function callApi(instance, account, path) {
-  let token
+export async function getToken(instance, account, request) {
   try {
-    const result = await instance.acquireTokenSilent({ ...loginRequest, account })
-    token = result.accessToken
+    const result = await instance.acquireTokenSilent({ ...request, account })
+    return result.accessToken
   } catch (err) {
     if (err instanceof InteractionRequiredAuthError) {
-      await instance.acquireTokenRedirect({ ...loginRequest, account })
-      return { status: 0, body: null, note: 'redirecting for interactive consent' }
+      await instance.acquireTokenRedirect({ ...request, account })
+      return null // the page is navigating to Entra ID
     }
     throw err
   }
+}
+
+const REDIRECTING = { status: 0, body: null, note: 'redirecting for interactive consent' }
+
+export async function callApi(instance, account, path) {
+  const token = await getToken(instance, account, loginRequest)
+  if (!token) return REDIRECTING
 
   const res = await fetch(`${apiBaseUrl}${path}`, {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -26,7 +32,8 @@ export async function callApi(instance, account, path) {
 
   // Read the body as text first: a 401 from Spring Security carries an empty
   // body plus a WWW-Authenticate header, and res.json() would throw on it.
-  return { status: res.status, body: parseBody(await res.text()) }
+  const text = await res.text()
+  return { status: res.status, body: parseBody(text) }
 }
 
 /**
@@ -41,5 +48,17 @@ function parseBody(text) {
 /** Calls the API deliberately without a token — exercises the 401 path. */
 export async function callApiNoToken(path) {
   const res = await fetch(`${apiBaseUrl}${path}`)
+  return { status: res.status, body: parseBody(await res.text()) }
+}
+
+/**
+ * Calls Microsoft Graph directly from the browser with a Graph token (aud =
+ * Graph, scope User.Read). The API token must never be sent here, and the Graph
+ * token must never be sent to the resource server: each is rejected by the other.
+ */
+export async function callGraphMe(instance, account) {
+  const token = await getToken(instance, account, graphRequest)
+  if (!token) return REDIRECTING
+  const res = await fetch(graphMeUrl, { headers: { Authorization: `Bearer ${token}` } })
   return { status: res.status, body: parseBody(await res.text()) }
 }

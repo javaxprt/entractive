@@ -11,7 +11,7 @@ Actions AWS deployment that is **currently torn down**. Entra ID is the only
 external dependency (a real tenant is needed to sign in).
 
 ## Commands (all run and green)
-- API tests: `cd resource-server && mvn test` (31 tests, offline, no env vars needed)
+- API tests: `cd resource-server && mvn test` (33 tests, offline, no env vars needed)
 - SPA build: `cd spa && npm ci && npm run build`
 - Stack: `cp .env.example .env && docker compose up --build -d` (placeholder GUIDs are enough for everything except a real sign-in); `docker compose down` after
 - UI tests: `cd e2e && npm install && npx playwright install chromium && npx playwright test` (stack must be up on :3000/:8080; 3 tests, signed-out path only)

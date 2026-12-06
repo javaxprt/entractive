@@ -129,6 +129,7 @@ sessionStorage with no redirect (FR-3).
 | --- | --- | --- |
 | GET | `/api/resource` | Valid token (signature, issuer, audience) with scope `Api.Access` |
 | GET | `/api/admin` | Same, plus the app role (`REQUIRED_ROLE`, default `Resource.Admin`) |
+| GET | `/api/me` | Same as `/api/resource`; echoes the validated principal, roles, scopes and mapped authorities (debugging aid) |
 | GET | `/actuator/health` | Public (used by the compose healthcheck) |
 
 ## Tests
@@ -176,7 +177,7 @@ docker run --rm -v "${PWD}/resource-server:/build" -w /build `
 docker run --rm -v "%cd%/resource-server:/build" -w /build maven:3.9-eclipse-temurin-21 mvn -B test
 ```
 
-31 tests (20 API, 11 SPA-serving), run on 2026-11-18 at baseline: 31 passed, 0
+33 tests (22 API, 11 SPA-serving), run on 2026-12-06: 33 passed, 0
 failed. They cover valid, missing, malformed and expired tokens, untrusted
 signature, wrong audience, wrong issuer, scope, role present/absent/mismatched,
 CORS from allowed and disallowed origins, and the SPA-serving rules. They run
@@ -329,10 +330,11 @@ No code change is needed to point the deployment at a different tenant: update t
 | `GET /actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness` | public |
 | `GET /api/resource` | bearer token: valid signature, issuer, audience, scope `Api.Access` |
 | `GET /api/admin` | same, plus app role `Resource.Admin` |
+| `GET /api/me` | same as `/api/resource` |
 
 ## Tests and pipeline (AWS)
 
-- Resource server: `cd resource-server && mvn test`. 31 tests (20 API, 11 SPA-serving), offline with a mock JWKS endpoint, no tenant or AWS needed. Needs JDK 21 or newer and Maven.
+- Resource server: `cd resource-server && mvn test`. 33 tests (22 API, 11 SPA-serving), offline with a mock JWKS endpoint, no tenant or AWS needed. Needs JDK 21 or newer and Maven.
 - The audience guard, issuer guard, scope guard, the `/api` exclusion from the SPA fallback, the ordering of the public-SPA rule versus the `/api` guard, and the missing-file 404 were each mutated and the matching test was seen going red, then the exact edit was reversed.
 - Pipeline (`.github/workflows/deploy.yml`): lint/test/build, then `terraform fmt`/`validate`/`plan` with a read-only role, then image build, `terraform apply` with a scoped role, and `scripts/smoke.sh`. It runs only on push to `prod-hardening` and manual dispatch; pull requests are checked by `ci.yml` (resource-server tests, SPA build, shell lint, `terraform fmt`/`validate` with the backend disabled, gitleaks), which needs no AWS access. All actions in both workflows are pinned to commit SHAs.
 

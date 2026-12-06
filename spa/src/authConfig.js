@@ -56,3 +56,12 @@ export const msalConfig = {
 // FR-2: Authorization Code + PKCE is msal-browser's only flow for a public
 // client — there is no secret anywhere in this bundle (NFR-1).
 export const loginRequest = { scopes: [apiScope].filter(Boolean) }
+
+// Microsoft Graph is a second resource. One access token has one audience, so
+// the Graph token is acquired separately (and consented incrementally) rather
+// than by adding User.Read to loginRequest.
+export const graphRequest = { scopes: ['User.Read'] }
+export const graphMeUrl   = 'https://graph.microsoft.com/v1.0/me'
+
+// The token debug panel decodes tokens on screen; only offer it on localhost.
+export const isLocalDev = ['localhost', '127.0.0.1'].includes(window.location.hostname)

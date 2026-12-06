@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useMsal, useIsAuthenticated } from '@azure/msal-react'
-import { loginRequest, apiBaseUrl } from './authConfig'
+import { loginRequest, apiBaseUrl, isLocalDev } from './authConfig'
 import { callApi, callApiNoToken } from './api'
+import TokenDebug from './TokenDebug'
 
 export default function App() {
   const { instance, accounts, inProgress } = useMsal()
@@ -9,6 +10,7 @@ export default function App() {
   const account = instance.getActiveAccount() ?? accounts[0]
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [showDebug, setShowDebug] = useState(false)
 
   // FR-1: no session -> redirect to the Entra ID sign-in page.
   const signIn  = () => instance.loginRedirect(loginRequest)
@@ -87,6 +89,15 @@ export default function App() {
               </button>
             </div>
           </section>
+
+          {isLocalDev && (
+            <section className="card">
+              <h2>Developer tools</h2>
+              <p className="muted">Shown on localhost only.</p>
+              <button onClick={() => setShowDebug((v) => !v)}>{showDebug ? 'Hide token debug' : 'Show token debug'}</button>
+            </section>
+          )}
+          {isLocalDev && showDebug && <TokenDebug instance={instance} account={account} />}
         </>
       )}
 

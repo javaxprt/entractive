@@ -21,3 +21,7 @@ pre { background:var(--bg); border:1px solid var(--line); border-radius:7px;
 code { font-size:.9em; }
 hr { border:0; border-top:1px solid var(--line); margin:14px 0; }
 .ok{color:#137333;font-weight:600}.warn{color:#b45309;font-weight:600}.err{color:#b3261e;font-weight:600}
+table.claims { border-collapse:collapse; width:100%; margin:0 0 10px; }
+table.claims th { text-align:left; color:var(--muted); font-weight:400; padding:3px 14px 3px 0; white-space:nowrap; vertical-align:top; }
+table.claims td { padding:3px 0; overflow-wrap:anywhere; }
+details summary { cursor:pointer; color:var(--muted); }
